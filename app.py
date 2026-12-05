@@ -7,7 +7,7 @@ import joblib,pandas as pd,numpy as np
 from fastapi import FastAPI,HTTPException
 from pydantic import BaseModel,Field
 
-app=FastAPI(title="NYC Taxi ETA — MSBA 265 P2",version="1.0",description="Course prototype; not a real-time navigation service.")
+app=FastAPI(title="NYC Taxi ETA — MSBA 265 Final Project",version="1.0",description="Course prototype; not a real-time navigation service.")
 ROOT=Path(__file__).resolve().parent
 MODEL=ROOT/"artifacts"/"taxi_eta_pipeline.joblib"
 # Every served prediction is appended here so that src/monitor.py can compare

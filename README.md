@@ -1,10 +1,10 @@
-# NYC Taxi Trip Duration Prediction — MSBA 265 P2
+# NYC Taxi Trip Duration Prediction — MSBA 265 Final Project Delivery
 
-**Status:** P2 draft with a working model, documented evaluation, saved artifact, **three optional bonus extensions (FastAPI, Docker, MLOps drift monitoring)**, report, and 5-slide stakeholder presentation. This is an extension of P1, not a new topic.
+**Status:** Final Project Delivery. Working model, documented evaluation, saved artifact, **three optional bonus extensions (FastAPI, Docker, MLOps drift monitoring)**, report, and 5-slide stakeholder presentation. This is an extension of P1, not a new topic.
 
 ## Project outputs
 
-- `docs/P2_Draft_Report.docx`: 10-section draft with methods, evaluated findings, visuals, limitations, P1 feedback placeholder.
+- `docs/P2_Draft_Report.docx`: 10-section report with methods, evaluated findings, visuals, limitations, P1 feedback placeholder.
 - `docs/P2_Stakeholder_Draft.pptx`: ~5-minute stakeholder presentation.
 - `reports/summary.html`: open in browser for readable results and plots.
 - `reports/data_to_action_pipeline.png`, `reports/model_comparison.png`, `reports/errors_by_pickup_hour.png`, `reports/absolute_errors.png`.
@@ -264,7 +264,7 @@ before retraining.
 
 Data: 1,458,644 records read; 1,456,572 included; 2,072 excluded from scoped analysis for trips over 6 hours or great-circle distances over 200 km. Fixed random 80/20 split with seed 42; 291,315 validation rows. Predictions are clipped to 0–360 minutes, with model trained on `log1p(trip_duration seconds)`. This is a limited proof of concept, **not a real-time ETA service**. The source data are from 2016.
 
-> P1 results differ because P1 used the full sample without this explicit scoped anomaly policy. **Do not claim P2 has improved the model solely by comparing cross-stage scores.** Model comparisons inside the P2 table are on the same sample and thus meaningful.
+> P1 results differ because P1 used the full sample without this explicit scoped anomaly policy. **Do not claim the model improved solely by comparing scores across stages.** The model comparisons in the table above are on the same sample and thus meaningful.
 
 ## Assumptions, limitations & integrity
 

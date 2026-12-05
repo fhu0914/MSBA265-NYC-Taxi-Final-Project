@@ -1,4 +1,4 @@
-"""P2: reproducible baseline + two regression models and held-out evaluation.
+"""Final Project: reproducible baseline + two regression models and held-out evaluation.
 
 Run from the project root: python src/p2_analysis.py
 Data: data/train.zip, downloaded separately from Kaggle by each authorized reviewer.
