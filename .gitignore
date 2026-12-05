@@ -5,4 +5,6 @@ __pycache__/
 .pytest_cache/
 *.pyc
 START_HERE_中文.md
-logs/
+logs/*
+!logs/sample_stable_traffic.jsonl
+!logs/sample_drifted_traffic.jsonl

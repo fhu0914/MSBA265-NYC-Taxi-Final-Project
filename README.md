@@ -4,8 +4,9 @@
 
 ## Project outputs
 
-- `docs/P2_Draft_Report.docx`: 10-section report with methods, evaluated findings, visuals, limitations, P1 feedback placeholder.
-- `docs/P2_Stakeholder_Draft.pptx`: ~5-minute stakeholder presentation.
+- `docs/Final_Report.pdf`: 10-section business report with methods, evaluated findings,
+  visuals, limitations, and the feedback & revision log.
+- `docs/Final_Stakeholder_Presentation.pptx`: ~5-minute stakeholder presentation.
 - `reports/summary.html`: open in browser for readable results and plots.
 - `reports/data_to_action_pipeline.png`, `reports/model_comparison.png`, `reports/errors_by_pickup_hour.png`, `reports/absolute_errors.png`.
 - `reports/model_comparison.csv` and `reports/summary.json`: machine-readable evidence.
@@ -37,7 +38,8 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 python src/p2_analysis.py
 python src/check_saved_model.py
-python -m pytest -q tests/test_api.py
+python -m pytest -q tests/              # full suite: 8 passed
+python -m pytest -q tests/test_api.py   # API tests only: 4 passed
 ```
 
 If PowerShell refuses to run `Activate.ps1` with "running scripts is disabled on
@@ -60,7 +62,8 @@ source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 src/p2_analysis.py
 python3 src/check_saved_model.py
-python3 -m pytest -q tests/test_api.py
+python3 -m pytest -q tests/              # full suite: 8 passed
+python3 -m pytest -q tests/test_api.py   # API tests only: 4 passed
 ```
 
 On macOS the command is `python3`, not `python`. Use `python3 -m pytest` rather than a bare `pytest` so the project root stays on the import path.
@@ -79,7 +82,12 @@ Expected output of the test command:
 4 passed
 ```
 
-A scikit-learn `InconsistentVersionWarning` may appear when the artifact loads: it was fitted with scikit-learn 1.8.0. The prediction is unaffected and still returns 12.98 minutes.
+A scikit-learn `InconsistentVersionWarning` may appear when the artifact loads: it was
+fitted with scikit-learn 1.8.0 and you are probably running a newer one. This is expected,
+not an error. The 12.98-minute result above was reproduced in each environment listed under
+**Verified environments** below. Other version combinations have not been tested, so treat
+12.98 as the value verified in those environments rather than as a guarantee for every
+scikit-learn release.
 
 ## Bonus: run FastAPI and test it
 
@@ -185,7 +193,39 @@ Build the reference, then check the log:
 
 ```bash
 python src/make_monitoring_baseline.py     # needs data/train.zip; writes artifacts/monitoring_baseline.json
-python src/monitor.py                      # writes reports/monitoring_report.json
+python src/monitor.py                      # reads logs/predictions.jsonl
+```
+
+### Reproducing the monitor without running 500 requests yourself
+
+A fresh clone has no `logs/predictions.jsonl`, because served predictions are
+not committed. Running `python src/monitor.py` on a fresh clone therefore
+prints `Insufficient data: 0 requests (need 500).` and exits 0. That is the
+guard working, not a failure.
+
+Two sample request logs are committed so the behaviour can be reproduced
+immediately, with no Kaggle data and no API server. Each is 600 real responses
+captured from the running service (`POST /predict`, HTTP 200 for all 600):
+
+```bash
+python src/monitor.py --log logs/sample_stable_traffic.jsonl     # Verdict: STABLE,       exit 0
+python src/monitor.py --log logs/sample_drifted_traffic.jsonl    # Verdict: INVESTIGATE,  exit 1
+```
+
+`logs/sample_stable_traffic.jsonl` was drawn from the committed baseline's own
+bin edges, so it matches the training population by construction.
+`logs/sample_drifted_traffic.jsonl` simulates the ingestion fault described
+below: long trips only, overnight pickups only.
+
+**Exit code 1 on the drifted log is expected behaviour**, not a crash. The
+monitor is designed to be wired into a scheduled job, where a non-zero exit is
+how the job reports that drift was found.
+
+The sensitivity experiment needs neither the Kaggle data nor a request log,
+because it draws its own samples from the committed baseline:
+
+```bash
+python src/check_monitor_sensitivity.py    # writes reports/monitor_sensitivity.csv
 ```
 
 On macOS use `python3`. `src/monitor.py` exits with code 1 when any variable
@@ -197,10 +237,6 @@ scheduled job.
 An alarm is only useful if it stays quiet when nothing is wrong. PSI over ten
 bins is noisy on small samples, so the minimum sample size was measured rather
 than assumed:
-
-```bash
-python src/check_monitor_sensitivity.py    # writes reports/monitor_sensitivity.csv
-```
 
 It repeatedly draws traffic that matches the baseline by construction, so every
 alarm it records is a false alarm:
@@ -223,23 +259,32 @@ specific 2016 baseline rather than every variable the monitor tracks.
 
 ### Demonstrated behaviour
 
-Healthy traffic drawn from the training distribution:
+Both blocks below are the actual output of the two committed sample logs, so
+they can be reproduced exactly with the commands above.
+
+`python src/monitor.py --log logs/sample_stable_traffic.jsonl`
 
 ```text
-distance_km        PSI  0.0064  stable
-pickup_hour        PSI  0.0179  stable
-predicted_minutes  PSI  0.0222  stable
+Requests checked: 600
+  distance_km        PSI  0.0196  stable       live mean    3.036 vs baseline 3.433
+  pickup_hour        PSI  0.0286  stable       live mean   14.057 vs baseline 13.603
+  predicted_minutes  PSI  0.0192  stable       live mean   10.731 vs baseline 13.051
 Verdict: STABLE
 ```
 
-A simulated ingestion fault sending only long overnight trips:
+`python src/monitor.py --log logs/sample_drifted_traffic.jsonl`
 
 ```text
-distance_km        PSI 12.4338  investigate   live mean  66.963 vs baseline 3.433
-pickup_hour        PSI 12.5229  investigate   live mean   1.487 vs baseline 13.603
-predicted_minutes  PSI 12.4338  investigate   live mean 360.000 vs baseline 13.051
+Requests checked: 600
+  distance_km        PSI 12.4338  investigate  live mean   67.782 vs baseline 3.433
+  pickup_hour        PSI 12.5229  investigate  live mean    1.450 vs baseline 13.603
+  predicted_minutes  PSI 12.4338  investigate  live mean  360.000 vs baseline 13.051
 Verdict: INVESTIGATE
 ```
+
+`reports/monitoring_report.json` is the machine-readable form of the second
+run. PSI saturates at the same value for `distance_km` and `predicted_minutes`
+because the drifted traffic falls outside every baseline bin for both.
 
 The second case shows why the monitoring matters: the service returned HTTP 200
 for every one of those requests. The log-linear model, extrapolated far beyond
@@ -253,6 +298,22 @@ still correct; confirming that needs actual trip durations, which arrive only
 after each trip ends. The reference is a fixed 2016 training sample, so genuine
 seasonal change would also register as drift and has to be ruled out by a human
 before retraining.
+
+## Verified environments
+
+The model artifact was fitted with scikit-learn 1.8.0. The reload check
+(`src/check_saved_model.py`) returns **12.98 minutes** for 5 km at 14:00, and
+`python -m pytest -q tests/` reports **8 passed**, in each environment below.
+
+| Environment | Python | scikit-learn | Reload check | Test suite |
+|---|---|---|---|---|
+| Windows 11, local venv | 3.12 | 1.8.0 | 12.98 min | 8 passed |
+| Linux container (`python:3.12-slim`, Docker image) | 3.12 | 1.9.1 | 12.98 min | 8 passed |
+| Linux, clean venv from `requirements.txt` | 3.13 | 1.9.1 | 12.98 min | 8 passed |
+
+`requirements.txt` pins ranges rather than exact versions so the project
+installs on current Python releases. Versions outside this table have not been
+tested.
 
 ## Latest actual evaluated results
 

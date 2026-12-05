@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-11-14T09:44:58+00:00",
-  "log": "logs\\predictions.jsonl",
-  "requests": 601,
+  "checked_at": "2026-12-05T20:15:10+00:00",
+  "log": "logs/sample_drifted_traffic.jsonl",
+  "requests": 600,
   "min_requests": 500,
   "psi_thresholds": {
     "stable": 0.1,
@@ -9,21 +9,21 @@
   },
   "variables": {
     "distance_km": {
-      "psi": 11.68,
+      "psi": 12.4338,
       "status": "investigate",
-      "live_mean": 66.86,
+      "live_mean": 67.782,
       "baseline_mean": 3.433
     },
     "pickup_hour": {
-      "psi": 11.7693,
+      "psi": 12.5229,
       "status": "investigate",
-      "live_mean": 1.507,
+      "live_mean": 1.45,
       "baseline_mean": 13.603
     },
     "predicted_minutes": {
-      "psi": 11.68,
+      "psi": 12.4338,
       "status": "investigate",
-      "live_mean": 359.423,
+      "live_mean": 360.0,
       "baseline_mean": 13.051
     }
   },
